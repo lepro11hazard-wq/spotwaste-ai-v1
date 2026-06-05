@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Report Waste Site - SpotWaste AI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+
+    <style>
+        .heatmap-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            height: 500px;
+            background: #2d3436;
+            margin: 20px auto;
+            border-radius: 12px;
+            border: 3px solid #1e272e;
+            overflow: hidden;
+        }
+
+        .map-grid {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+
+        .heat-spot {
+            position: absolute;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            opacity: 0.9;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .heat-spot:hover {
+            transform: translate(-50%, -50%) scale(1.2);
+        }
+
+        .heat-high { background: radial-gradient(circle, #ff4757 20%, transparent 80%); width: 80px; height: 80px; }
+        .heat-medium { background: radial-gradient(circle, #ffa502 20%, transparent 80%); width: 60px; height: 60px; }
+        .heat-low { background: radial-gradient(circle, #2ed573 20%, transparent 80%); width: 40px; height: 40px; }
+
+        .result-default { padding: 15px; background: #eee; border-radius: 8px; margin-top: 10px; transition: 0.3s; }
+        .result-high { background: #ffebee; color: #c62828; border-left: 5px solid #c62828; }
+        .result-medium { background: #fff3e0; color: #ef6c00; border-left: 5px solid #ef6c00; }
+        .result-low { background: #e8f5e9; color: #2e7d32; border-left: 5px solid #2e7d32; }
+
+        .loading-spinner { display: inline-block; width: 15px; height: 15px; border: 2px solid rgba(0,0,0,.1); border-radius: 50%; border-top-color: #2563eb; animation: spin 1s ease-in-out infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .ranking-card { background: white; padding: 15px; border-radius: 8px; margin-top: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+    </style>
+</head>
+
+<body>
+<nav class="navbar">
+    <div class="container">
+        <a href="/" class="navbar-brand">SpotWaste AI</a>
+        <ul class="nav-links">
+            <li><a href="/">Dashboard</a></li>
+            <li><a href="/report" class="active">Report Site</a></li>
+            <li><a href="/dispatch">Dispatch</a></li>
+            <li><a href="/marketplace">Marketplace</a></li>
+        </ul>
+    </div>
+</nav>
+
+<div class="container">
+    <h1>Image Reporting Portal</h1>
+
+    <div class="card">
+        <h3><i class="fas fa-camera"></i> AI Visual Analysis</h3>
+        <p><small>Upload a photo of waste to automatically report its location and severity.</small></p>
+        <input type="file" id="imageInput" accept="image/*" style="padding: 10px 0;">
+        <br><br>
+        <button onclick="analyzeImage()" class="btn-primary" id="analyzeBtn">
+            <i class="fas fa-brain"></i> Analyze & Report
+        </button>
+    </div>
+
+    <div id="ai-result" class="result-default">
+        Waiting for image upload...
+    </div>
+
+    <hr>
+
+    <h2>Town Heatmap</h2>
+    <div class="heatmap-container" id="heatmap">
+        <div class="map-grid"></div>
+
+        {% if reports %}
+            {% for r in reports %}
+                {% if r.priority and r.x is not none and r.y is not none and r.status != "Completed" %}
+                <div class="heat-spot heat-{{ r.priority|lower }}"
+                     style="left: {{ (r.x / 600) * 100 }}%; top: {{ (r.y / 500) * 100 }}%;"
+                     onclick="alert('Priority: {{ r.priority }}\nLocation: Sector {{ r.x }}, {{ r.y }}')">
+                </div>
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <div class="ranking-card">
+        <h3>Recent Hotspots</h3>
+        <div id="recent-list">
+            {% if reports %}
+                {% for spot in reports[:5] %}
+                <div style="padding: 8px 0; border-bottom: 1px solid #eee;">
+                    <i class="fas fa-map-pin" style="color:#2563eb;"></i> 
+                    Sector {{ spot.x }}, {{ spot.y }} - <strong>{{ spot.priority }}</strong>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p>No reports logged yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+async function analyzeImage() {
+    const fileInput = document.getElementById("imageInput");
+    const resultBox = document.getElementById("ai-result");
+    const btn = document.getElementById("analyzeBtn");
+
+    if (!fileInput.files.length) {
+        alert("Please select an image first.");
+        return;
+    }
+
+    // UI Updates: Loading state
+    btn.disabled = true;
+    btn.innerHTML = '<div class="loading-spinner"></div> Processing...';
+    resultBox.innerHTML = "Uploading and analyzing waste via AI model...";
+    resultBox.className = "result-default";
+
+    const formData = new FormData();
+    formData.append("image", fileInput.files[0]);
+
+    try {
+        // Send to Flask /classify route
+        const response = await fetch("/classify", {
+            method: "POST",
+            body: formData
+        });
+
+        if (!response.ok) {
+            const errData = await response.json();
+            throw new Error(errData.error || "Server error");
+        }
+
+        const data = await response.json();
+
+        // UI Updates: Success
+        resultBox.className = "result-" + data.severity.toLowerCase();
+        resultBox.innerHTML = `
+            <strong><i class="fas fa-check-circle"></i> Analysis Complete!</strong><br>
+            Severity Detected: <strong>${data.severity}</strong><br>
+            Mapped to Sector: ${data.x}, ${data.y}
+        `;
+
+        // Dynamically add to Heatmap without refreshing
+        const heatmap = document.getElementById("heatmap");
+        const newSpot = document.createElement("div");
+        newSpot.className = "heat-spot heat-" + data.severity.toLowerCase();
+
+        // Calculate relative position (matching container 600x500)
+        const leftPercent = (data.x / 600) * 100;
+        const topPercent = (data.y / 500) * 100;
+
+        newSpot.style.left = leftPercent + "%";
+        newSpot.style.top = topPercent + "%";
+
+        newSpot.onclick = () => {
+            alert(`Priority: ${data.severity}\nLocation: Sector ${data.x}, ${data.y}`);
+        };
+
+        heatmap.appendChild(newSpot);
+        
+        // Reset file input
+        fileInput.value = "";
+
+    } catch (err) {
+        console.error("Reporting Error:", err);
+        resultBox.className = "result-default";
+        resultBox.style.borderLeft = "5px solid #ef4444";
+        resultBox.innerHTML = `<strong><i class="fas fa-exclamation-triangle"></i> Connection Failed</strong><br>Detail: ${err.message}`;
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-brain"></i> Analyze & Report';
+    }
+}
+</script>
+
+</body>
+</html>

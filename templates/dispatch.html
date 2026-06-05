@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AI Command Center - SpotWaste</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        :root {
+            --bg-dark: #1a1a2e;
+            --panel-bg: #16213e;
+            --accent: #e94560;
+            --road-color: #95a5a6;
+        }
+
+        body { background-color: #f4f7f6; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+        #map-container {
+            width: 600px;
+            height: 500px;
+            border: 4px solid #2c3e50;
+            position: relative;
+            margin: 20px auto;
+            background-color: var(--road-color);
+            background-image: 
+                linear-gradient(white 2px, transparent 2px),
+                linear-gradient(90deg, white 2px, transparent 2px),
+                linear-gradient(rgba(44, 62, 80, 0.2) 100px, transparent 100px),
+                linear-gradient(90deg, rgba(44, 62, 80, 0.2) 100px, transparent 100px);
+            background-size: 50px 50px, 50px 50px, 100px 100px, 100px 100px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .depot-label {
+            position: absolute;
+            bottom: 5px;
+            left: 10px;
+            color: white;
+            font-size: 11px;
+            font-weight: bold;
+            z-index: 1;
+            background: rgba(0,0,0,0.5);
+            padding: 2px 8px;
+            border-radius: 3px;
+        }
+
+        .truck {
+            position: absolute;
+            font-size: 28px;
+            z-index: 10;
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+
+        .truck.broken {
+            filter: grayscale(1) opacity(0.4);
+            cursor: not-allowed;
+        }
+
+        .waste-site {
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            background-color: #e74c3c;
+            border: 2px solid white;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 5;
+            box-shadow: 0 0 10px rgba(231, 76, 60, 0.8);
+        }
+
+        .container { max-width: 1000px; margin: auto; padding: 20px; }
+        .status-badge { padding: 4px 10px; border-radius: 20px; color: white; font-weight: bold; font-size: 11px; text-transform: uppercase; }
+        .status-low { background: #27ae60; }
+        .status-medium { background: #f39c12; }
+        .status-high { background: #c0392b; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        th { background: #2c3e50; color: white; padding: 15px; text-align: center; }
+        td { padding: 12px; border-bottom: 1px solid #eee; text-align: center; font-weight: 500; transition: all 0.5s; }
+        
+        tr.fade-out { opacity: 0; transform: translateX(20px); pointer-events: none; }
+
+        .btn { padding: 10px 20px; cursor: pointer; background: #3498db; color: white; border: none; border-radius: 5px; transition: 0.3s; }
+        .btn:hover { background: #2980b9; }
+        .btn:disabled { background: #bdc3c7; cursor: not-allowed; }
+
+        .header-box { text-align: center; margin-bottom: 30px; }
+    </style>
+</head>
+
+<body>
+<nav class="navbar">
+    <div class="container">
+        <a href="/" class="navbar-brand">SpotWaste Monitor</a>
+        <ul class="nav-links">
+            <li><a href="/">Dashboard</a></li>
+            <li><a href="/report">Report Site</a></li>
+            <li><a href="/dispatch" class="active">Dispatch</a></li>
+            <li><a href="/marketplace">Marketplace</a></li>
+        </ul>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="header-box">
+        <h1>Town Dispatch Simulation</h1>
+        <p><strong>Fleet Status:</strong> 3 Operational | 3 Maintenance</p>
+    </div>
+
+    <div id="map-container">
+        <div class="depot-label">CENTRAL DEPOT</div>
+        <div class="truck" id="t1" style="left:20px; top:410px;">🚛</div>
+        <div class="truck" id="t2" style="left:60px; top:410px;">🚛</div>
+        <div class="truck" id="t3" style="left:100px; top:410px;">🚛</div>
+        
+        {% for r in reports %}
+        <div class="waste-site" id="site-{{r.id}}" data-x="{{r.x}}" data-y="{{r.y}}"></div>
+        {% endfor %}
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="dispatch-table-body">
+            {% for r in reports %}
+            <tr id="row-{{r.id}}">
+                <td><strong>#{{r.id}}</strong></td>
+                <td><span class="status-badge status-{{r.priority.lower()}}">{{r.priority}}</span></td>
+                <td id="status-{{r.id}}">{{r.status}}</td>
+                <td>
+                    <button class="btn dispatch-btn" id="btn-{{r.id}}" data-id="{{r.id}}" data-x="{{r.x}}" data-y="{{r.y}}">
+                        Dispatch Optimized Truck
+                    </button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+    // 1. Position waste sites
+    document.querySelectorAll('.waste-site').forEach(site => {
+        site.style.left = site.dataset.x + 'px';
+        site.style.top = site.dataset.y + 'px';
+    });
+
+    // 2. Initialize Truck Fleet
+    const trucks = [];
+    document.querySelectorAll('.truck').forEach((truckEl, index) => {
+        if(!truckEl.classList.contains('broken')){
+            trucks.push({
+                id: index + 1,
+                el: truckEl,
+                busy: false,
+                startX: parseInt(truckEl.style.left),
+                startY: parseInt(truckEl.style.top)
+            });
+        }
+    });
+
+    function getBestTruck(targetX, targetY) {
+        let closestTruck = null;
+        let minDistance = Infinity;
+        trucks.forEach(t => {
+            if (!t.busy) {
+                const dx = t.el.offsetLeft - targetX;
+                const dy = t.el.offsetTop - targetY;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                if (dist < minDistance) { minDistance = dist; closestTruck = t; }
+            }
+        });
+        return closestTruck;
+    }
+
+    function moveTruck(truck, targetX, targetY, callback) {
+        const speed = 5;
+        const animate = () => {
+            let curX = parseInt(truck.el.style.left);
+            let curY = parseInt(truck.el.style.top);
+            let arrived = true;
+
+            if (Math.abs(curX - targetX) > speed) { curX += (curX < targetX ? speed : -speed); arrived = false; }
+            else curX = targetX;
+
+            if (Math.abs(curY - targetY) > speed) { curY += (curY < targetY ? speed : -speed); arrived = false; }
+            else curY = targetY;
+
+            truck.el.style.left = curX + "px";
+            truck.el.style.top = curY + "px";
+
+            if (!arrived) requestAnimationFrame(animate);
+            else callback();
+        };
+        requestAnimationFrame(animate);
+    }
+
+    // 3. Dispatch Logic with DATABASE SYNC
+    document.querySelectorAll('.dispatch-btn').forEach(button => {
+        button.addEventListener('click', async function () {
+            const id = this.dataset.id;
+            const targetX = parseInt(this.dataset.x);
+            const targetY = parseInt(this.dataset.y);
+            const statusLabel = document.getElementById('status-' + id);
+            const siteIcon = document.getElementById('site-' + id);
+            const row = document.getElementById('row-' + id);
+            
+            const truck = getBestTruck(targetX, targetY);
+            if (!truck) { alert("No trucks available!"); return; }
+
+            // Lock UI
+            truck.busy = true;
+            this.disabled = true;
+            statusLabel.innerText = "EN ROUTE...";
+            statusLabel.style.color = "#e67e22";
+
+            // Move to Site
+            moveTruck(truck, targetX, targetY, async () => {
+                statusLabel.innerText = "COLLECTING...";
+                
+                // Simulation delay for collection
+                setTimeout(async () => {
+                    // CRITICAL: Update Database via API
+                    try {
+                        const response = await fetch(`/update_status/${id}`, { method: 'POST' });
+                        if (response.ok) {
+                            statusLabel.innerText = "COMPLETED";
+                            statusLabel.style.color = "#27ae60";
+                            if(siteIcon) siteIcon.style.display = "none";
+                            
+                            // Visual removal from table
+                            setTimeout(() => { row.classList.add('fade-out'); }, 1000);
+                        }
+                    } catch (err) {
+                        console.error("Database error:", err);
+                    }
+
+                    // Move back to Depot
+                    moveTruck(truck, truck.startX, truck.startY, () => {
+                        truck.busy = false;
+                    });
+                }, 1500);
+            });
+        });
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,345 @@
+/* General Body & Typography */
+body {
+    font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    background-color: #f8f9fa; /* Light grey/white background */
+    color: #343a40; /* Dark grey for text */
+    line-height: 1.6;
+}
+
+.container {
+    width: 90%;
+    max-width: 1200px;
+    margin: 20px auto;
+    padding: 20px;
+    background-color: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); /* Soft shadow */
+}
+
+h1, h2, h3 {
+    color: #0056b3; /* Government blue for headings */
+    margin-bottom: 15px;
+}
+
+/* Navigation Bar */
+.navbar {
+    background-color: #0056b3; /* Dark blue background */
+    padding: 15px 0;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.navbar .container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 20px; /* Adjust padding for navbar container */
+    margin: 0 auto; /* Center navbar content */
+    max-width: 1200px;
+    width: 90%;
+    background-color: transparent; /* Navbar container no background */
+    box-shadow: none; /* Navbar container no shadow */
+}
+
+.navbar-brand {
+    color: #ffffff;
+    font-size: 1.8em;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.nav-links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+}
+
+.nav-links li {
+    margin-left: 30px;
+}
+
+.nav-links a {
+    color: #e2e6ea; /* Light grey for links */
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.3s ease;
+}
+
+.nav-links a:hover,
+.nav-links a.active {
+    color: #ffffff; /* White on hover/active */
+}
+
+/* Dashboard Cards */
+.card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); /* Responsive grid */
+    gap: 25px;
+    margin-top: 30px;
+}
+
+.card {
+    background-color: #ffffff;
+    border: 1px solid #dee2e6; /* Light grey border */
+    border-radius: 8px;
+    padding: 25px;
+    text-align: center;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    transition: transform 0.2s ease-in-out;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+}
+
+.card h3 {
+    margin-top: 0;
+    color: #007bff; /* Accent blue for card titles */
+    font-size: 1.3em;
+}
+
+.card .value {
+    font-size: 2.5em;
+    font-weight: bold;
+    color: #28a745; /* Green for key values */
+    margin-top: 10px;
+}
+
+/* Form Elements */
+.form-group {
+    margin-bottom: 20px;
+    text-align: left;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: bold;
+    color: #495057;
+}
+
+input[type="file"],
+button {
+    padding: 12px 20px;
+    border: 1px solid #ced4da;
+    border-radius: 5px;
+    font-size: 1em;
+    cursor: pointer;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+input[type="file"] {
+    width: calc(100% - 24px); /* Account for padding */
+    margin-top: 5px;
+}
+
+button {
+    background-color: #007bff; /* Blue button */
+    color: white;
+    border-color: #007bff;
+    margin-top: 20px;
+    min-width: 180px;
+}
+
+button:hover {
+    background-color: #0056b3;
+    border-color: #0056b3;
+}
+
+/* AI Result Display */
+#ai-result {
+    margin-top: 30px;
+    padding: 20px;
+    border-radius: 8px;
+    font-size: 1.8em;
+    font-weight: bold;
+    color: rgb(34, 32, 32);
+    text-align: center;
+    min-height: 80px; /* Ensure visible even if empty */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+/* Color Coding for Results */
+.result-low { background-color: #28a745; } /* Green */
+.result-medium { background-color: #ffc107; color: #343a40; } /* Orange */
+.result-high { background-color: #dc3545; } /* Red */
+.result-default { background-color: #6c757d; } /* Grey for initial state */
+
+
+/* Dispatch Monitoring Table */
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 25px;
+}
+
+.data-table th, .data-table td {
+    border: 1px solid #dee2e6;
+    padding: 12px 15px;
+    text-align: left;
+}
+
+.data-table th {
+    background-color: #e9ecef; /* Light grey header */
+    color: #495057;
+    font-weight: bold;
+}
+
+.data-table tr:nth-child(even) {
+    background-color: #f8f9fa; /* Zebrastriping */
+}
+
+/* PRIORITY BADGE COLORS */
+.status-badge {
+    padding: 5px 12px;
+    border-radius: 50px; /* Pill shape */
+    color: white;
+    font-weight: bold;
+    font-size: 11px;
+    text-transform: uppercase;
+    display: inline-block;
+}
+
+/* Red for High */
+.status-high { 
+    background-color: #e74c3c; 
+    box-shadow: 0 0 10px rgba(231, 76, 60, 0.4);
+}
+
+/* Orange for Medium */
+.status-medium { 
+    background-color: #f39c12; 
+}
+
+/* Green for Low */
+.status-low { 
+    background-color: #27ae60; 
+}
+
+/* Default/Blue for anything else */
+.status-pending { 
+    background-color: #3498db; 
+}
+
+.status-pending { background-color: #ffc107; color: #343a40; } /* Orange */
+.status-dispatched { background-color: #007bff; color: white; } /* Blue */
+.status-completed { background-color: #28a745; color: white; } /* Green */
+
+/* Progress Bar for Truck Simulation */
+.progress-bar-container {
+    width: 100%;
+    background-color: #e9ecef;
+    border-radius: 5px;
+    height: 20px;
+    overflow: hidden; /* Hide anything outside */
+    margin-top: 5px;
+}
+
+.progress-bar {
+    height: 100%;
+    width: 0%; /* Start at 0% */
+    background-color: #28a745; /* Green progress */
+    border-radius: 5px;
+    text-align: center;
+    color: white;
+    line-height: 20px;
+    font-size: 0.8em;
+    transition: width 0.5s ease-in-out; /* Smooth transition */
+}
+
+/* Utility classes for Flask */
+.text-center { text-align: center; }
+.mt-4 { margin-top: 2rem; } /* Margin top */
+
+/* Responsive Adjustments */
+@media (max-width: 768px) {
+    .navbar .container {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .nav-links {
+        margin-top: 15px;
+        flex-direction: column;
+        width: 100%;
+    }
+    .nav-links li {
+        margin: 5px 0;
+        width: 100%;
+    }
+    .nav-links a {
+        display: block;
+        padding: 8px 0;
+    }
+    .card-grid {
+        grid-template-columns: 1fr; /* Stack cards on small screens */
+    }
+}
+
+/* Add these to the bottom of your existing CSS file */
+
+.btn-dispatch {
+    background-color: #007bff;
+    color: white;
+    border: none;
+    padding: 8px 15px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.btn-dispatch:hover {
+    background-color: #0056b3;
+}
+
+.status-high { background-color: #dc3545; color: white; }
+.status-medium { background-color: #ffc107; color: #343a40; }
+.status-low { background-color: #28a745; color: white; }
+
+
+body { font-family: 'Segoe UI', sans-serif; margin: 0; background: #f0f2f5; }
+.navbar { background: #0056b3; color: white; padding: 1rem; display: flex; justify-content: space-between; }
+.container { max-width: 1000px; margin: 20px auto; padding: 20px; background: white; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+.nav-links a { color: white; text-decoration: none; margin-left: 15px; }
+
+/* Town Map Styles */
+#map-container {
+    position: relative; width: 500px; height: 500px; 
+    background-color: #e5e5e5; border: 4px solid #333;
+    background-image: linear-gradient(#ccc 1px, transparent 1px), linear-gradient(90deg, #ccc 1px, transparent 1px);
+    background-size: 50px 50px; margin: 20px auto;
+}
+.truck { 
+    position: absolute; width: 30px; height: 30px; 
+    background: #0056b3; color: white; font-size: 10px; 
+    text-align: center; border-radius: 4px; transition: 0.1s linear; 
+    z-index: 10; line-height: 30px;
+}
+.waste-site { 
+    position: absolute; width: 20px; height: 20px; 
+    background: red; border-radius: 50%; border: 2px solid white; 
+}
+.station {
+    position: absolute; bottom: 10px; left: 10px;
+    width: 40px; height: 40px; background: #333; color: white;
+    font-size: 9px; text-align: center;
+}
+
+/* UI Elements */
+.card-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.card { padding: 20px; border: 1px solid #ddd; border-radius: 8px; text-align: center; }
+.btn { padding: 10px 20px; background: #007bff; color: white; border: none; cursor: pointer; border-radius: 5px; }
+
+
+.status-high { background: #dc3545; color: white; }
+.status-medium { background: #ffc107; color: black; }
+.status-low { background: #28a745; color: white; }
+
+.truck {
+    position: absolute;
+    transition: all 0.1s linear;
+    font-size: 20px;
+}
